@@ -1,0 +1,7 @@
+好，我直接給你一個可跑的本地 socket Client/Server 範例：
+
+Client 讀入圖片 → 依照 3 個 Markup 區域裁切 → 對每個 Markup 做 SHA-256 → 用 RSA + ECDSA 產生簽章 → 把「圖片 bytes + metadata(JSON)」送到 Server
+
+Server 收到後 → 重新裁切 Markup → 重算 hash → 用 public key 驗章 → 回傳驗章結果
+
+另外提供「可選」：Client 可以故意竄改某個 Markup 來 Demo 驗證失敗
