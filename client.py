@@ -101,8 +101,12 @@ def print_ms(label: str, ms: float) -> None:
 
 
 def main():
-    image_path = "dog_1.jpg"     # <<< 換成你的圖片
+    image_path = "dog_1.jpg"     # <<< 換成你的圖片 4284*5712
+    #image_path = "dog_2.jpg"     # <<< 換成你的圖片 225*225
+    #image_path = "dog_3.jpg"     # <<< 換成你的圖片 259*194
+    #image_path = "dog_4.jpg"     # <<< 換成你的圖片
     tamper_markup2 = False      # <<< True: 竄改圖片做 demo invalid
+    #tamper_markup2 = True      # <<< True: 竄改圖片做 demo invalid
 
     #rsa_priv, ecdsa_priv = load_private_keys()
     TOTAL = 7
