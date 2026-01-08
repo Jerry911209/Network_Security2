@@ -1,153 +1,113 @@
+# gen_keys.py
 """
-gen_keys.py
+Generate key pairs for multiple identities (clients).
+For each client_id, generate:
+- RSA 2048 (private/public)
+- ECDSA P-256 (private/public)
+- Ed25519 (private/public)
 
-用途：
-產生多種數位簽章用的金鑰，統一存放於 keys/ 資料夾。
+Output:
+keys/<client_id>/
+  rsa_private.pem, rsa_public.pem
+  ecdsa_private.pem, ecdsa_public.pem
+  ed25519_private.pem, ed25519_public.pem
 
-包含：
-- RSA 2048 bits (private / public)
-- ECDSA P-256 (private / public)
-- Ed25519 (private / public)
-
-輸出位置：
-keys/
- ├─ rsa_private.pem
- ├─ rsa_public.pem
- ├─ ecdsa_private.pem
- ├─ ecdsa_public.pem
- ├─ ed25519_private.pem
- └─ ed25519_public.pem
+Usage:
+  python gen_keys.py
+  python gen_keys.py clientA clientB clientC
 """
 
 import os
+import sys
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, ec, ed25519
 
-# 金鑰存放資料夾
-KEY_DIR = "keys"
 
-
-def write_pem(filename: str, data: bytes) -> None:
-    """
-    將 PEM 格式金鑰寫入 keys/ 資料夾。
-    若資料夾不存在，會自動建立。
-    """
-    os.makedirs(KEY_DIR, exist_ok=True)
-    path = os.path.join(KEY_DIR, filename)
-
+def write_pem(path: str, data: bytes) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(data)
-
     print(f"[Key saved] {path}")
 
 
-def generate_rsa_keys() -> None:
-    print("[+] Generating RSA 2048-bit key pair...")
+def generate_for_client(client_id: str, base_dir: str = "keys") -> None:
+    out_dir = os.path.join(base_dir, client_id)
+    os.makedirs(out_dir, exist_ok=True)
 
-    rsa_priv = rsa.generate_private_key(
-        public_exponent=65537,
-        key_size=2048
-    )
+    print(f"\n=== Generating keys for {client_id} ===")
+
+    # RSA
+    rsa_priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     rsa_pub = rsa_priv.public_key()
 
     write_pem(
-        "rsa_private.pem",
+        os.path.join(out_dir, "rsa_private.pem"),
         rsa_priv.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.TraditionalOpenSSL,
             encryption_algorithm=serialization.NoEncryption(),
         ),
     )
-
     write_pem(
-        "rsa_public.pem",
+        os.path.join(out_dir, "rsa_public.pem"),
         rsa_pub.public_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         ),
     )
+    print("  - RSA 2048 OK")
 
-    print("    - Algorithm : RSA")
-    print("    - Key size  : 2048 bits")
-    print("    - Usage     : markup1 signature\n")
-
-
-
-def generate_ecdsa_keys() -> None:
-    print("[+] Generating ECDSA P-256 key pair...")
-
+    # ECDSA P-256
     ecdsa_priv = ec.generate_private_key(ec.SECP256R1())
     ecdsa_pub = ecdsa_priv.public_key()
 
     write_pem(
-        "ecdsa_private.pem",
+        os.path.join(out_dir, "ecdsa_private.pem"),
         ecdsa_priv.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
             encryption_algorithm=serialization.NoEncryption(),
         ),
     )
-
     write_pem(
-        "ecdsa_public.pem",
+        os.path.join(out_dir, "ecdsa_public.pem"),
         ecdsa_pub.public_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         ),
     )
+    print("  - ECDSA P-256 OK")
 
-    print("    - Algorithm : ECDSA")
-    print("    - Curve     : secp256r1 (P-256)")
-    print("    - Usage     : markup2 signature\n")
-
-
-
-def generate_ed25519_keys() -> None:
-    print("[+] Generating Ed25519 key pair...")
-
+    # Ed25519
     ed_priv = ed25519.Ed25519PrivateKey.generate()
     ed_pub = ed_priv.public_key()
 
     write_pem(
-        "ed25519_private.pem",
+        os.path.join(out_dir, "ed25519_private.pem"),
         ed_priv.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
             encryption_algorithm=serialization.NoEncryption(),
         ),
     )
-
     write_pem(
-        "ed25519_public.pem",
+        os.path.join(out_dir, "ed25519_public.pem"),
         ed_pub.public_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         ),
     )
-
-    print("    - Algorithm : Ed25519")
-    print("    - Key size  : 256 bits (fixed)")
-    print("    - Usage     : markup3 signature\n")
+    print("  - Ed25519 OK")
 
 
-
-def main() -> None:
+def main():
+    client_ids = sys.argv[1:] if len(sys.argv) > 1 else ["clientA", "clientB", "clientC"]
     print("===================================")
-    print(" Image Multiple Markup Key Generator")
-    print("===================================\n")
-
-    generate_rsa_keys()
-    generate_ecdsa_keys()
-    generate_ed25519_keys()
-
+    print(" Multi-Identity Key Generator")
     print("===================================")
-    print(" Key generation completed")
-    print(" Generated keys:")
-    print("  - RSA     → keys/rsa_private.pem, keys/rsa_public.pem")
-    print("  - ECDSA   → keys/ecdsa_private.pem, keys/ecdsa_public.pem")
-    print("  - Ed25519 → keys/ed25519_private.pem, keys/ed25519_public.pem")
-    print("===================================")
-
+    for cid in client_ids:
+        generate_for_client(cid, base_dir="keys")
+    print("\nDone.")
 
 
 if __name__ == "__main__":

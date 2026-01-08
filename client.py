@@ -239,4 +239,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # main()
+    print ("換新架構 client_A_all_in_one.py or clientB_clientA.py or clientB_clientB.py or clientB_clientC.py")
